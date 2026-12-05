@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="az" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DualShock Pult Yoxlama — PlayStation Klub</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <h1>🎮 DualShock Pult Yoxlama</h1>
+      <div class="status-row">
+        <div class="status" id="status">
+          <span class="dot dot-off" id="conn-dot"></span>
+          <span id="conn-text">Pult qoşulmayı gözləyir...</span>
+        </div>
+        <div class="battery-card" id="battery-card" style="display:none;">
+          <span class="battery-label">🔋 Battery:</span>
+          <span id="battery-text">--%</span>
+          <div class="battery-bar" id="battery-bar"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. Bağlantı -->
+    <section class="panel" id="connect-panel">
+      <h2>1. Pultu qoşun</h2>
+      <p>DualShock pultunuzu <strong>USB kablosu</strong> və ya <strong>Bluetooth</strong> ilə PC-ə qoşun, sonra <strong>Pulta Bağlan</strong> düyməsinə klikləyin.</p>
+      <button class="btn btn-primary" id="btn-connect">Pulta Bağlan</button>
+      <p class="hint">Dəstəklənən brauzerlər: Chrome, Edge, Opera, Firefox.<br>
+      <strong>Məhdudiyyət:</strong> PS (Home) düyməsi brauzerdə görünməyə bilər (sistem məhdudiyyəti). Baqrımalı səviyyəsi standart brauzer API-yə daxil deyil, bu yüz-də aşağıdaруч girişlə qeyd edə bilərsiniz.</p>
+    </section>
+
+    <!-- 2. Pult vizifikasiya -->
+    <section class="panel controller-section" id="controller-section" style="display:none;">
+      <h2>2. Pultu real vaxtda yoxlayın</h2>
+      <p class="subtitle">Düyməyə basın → ekranda o düymənin üstündə <strong>"basıldı"</strong> yazısı görünür. Analogları sürdürün → sola/sağa ipucu çıxar.</p>
+
+      <div class="controller-wrap">
+        <svg id="ds4-svg" viewBox="0 0 640 480" class="ds4-svg" aria-label="DualShock 4 controller">
+          <defs>
+            <style>
+              .ds-body { fill: #2a2a2a; stroke: #444; stroke-width: 3; }
+              .ds-part { fill: #3a3a3a; stroke: #555; stroke-width: 1; }
+              .btn-base { fill: #1a1a1a; stroke: #666; stroke-width: 1.5; cursor: pointer; transition: fill 0.1s; }
+              .btn-base.pressed { fill: #e74c3c !important; }
+              .btn-label { fill: #fff; font-family: Arial, sans-serif; font-size: 13px; pointer-events: none; text-anchor: middle; dominant-baseline: middle; user-select: none; }
+              .pressed-msg { fill: #ffffff; font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; pointer-events: none; text-anchor: middle; dominant-baseline: middle; opacity: 0; transition: opacity 0.15s; }
+              .pressed-msg.show { opacity: 1; }
+              .axis-base { fill: #222; stroke: #444; stroke-width: 2; cursor: default; }
+              .axis-center { fill: #666; stroke: #333; stroke-width: 1.5; }
+              .axis-indicator { fill: #3498db; stroke: #2980b9; stroke-width: 2; cursor: default; }
+              .axis-text { fill: #bbb; font-family: Arial, sans-serif; font-size: 12px; text-anchor: middle; dominant-baseline: middle; user-select: none; }
+              .axis-text.active { fill: #3498db; font-weight: bold; }
+              .trigger-base { fill: #1a1a1a; stroke: #666; stroke-width: 1.5; }
+            </style>
+          </defs>
+
+          <rect x="60" y="40" width="520" height="400" rx="90" ry="110" class="ds-body" />
+
+          <!-- Touchpad -->
+          <rect x="180" y="100" width="280" height="70" rx="12" ry="12" class="ds-part" />
+          <text x="320" y="135" class="btn-label">TOUCHPAD</text>
+          <rect id="btn-touchpad" x="180" y="100" width="280" height="70" rx="12" ry="12" class="btn-base" data-name="Touchpad" />
+          <text id="msg-touchpad" x="320" y="135" class="pressed-msg">basıldı</text>
+
+          <!-- Share -->
+          <rect x="200" y="185" width="40" height="24" rx="8" ry="8" class="ds-part" />
+          <text id="msg-share" x="220" y="197" class="pressed-msg" style="font-size:11px;">basıldı</text>
+          <rect id="btn-share" x="200" y="185" width="40" height="24" rx="8" ry="8" class="btn-base" data-name="Share" />
+          <text x="220" y="197" class="btn-label">SHARE</text>
+
+          <!-- Options -->
+          <rect x="400" y="185" width="40" height="24" rx="8" ry="8" class="ds-part" />
+          <text id="msg-options" x="420" y="197" class="pressed-msg" style="font-size:11px;">basıldı</text>
+          <rect id="btn-options" x="400" y="185" width="40" height="24" rx="8" ry="8" class="btn-base" data-name="Options" />
+          <text x="420" y="197" class="btn-label">OPTIONS</text>
+
+          <!-- PS Button -->
+          <circle id="btn-ps" cx="320" cy="235" r="20" class="btn-base" data-name="PS (Home)" />
+          <text id="msg-ps" x="320" y="242" class="pressed-msg" style="font-size:11px;">basıldı</text>
+          <text x="320" y="240" class="btn-label" style="font-size:10px;">PS</text>
+
+          <!-- D-Pad -->
+          <g id="dpad-group" transform="translate(150, 260)">
+            <rect id="btn-dpad-up" x="-12" y="-48" width="24" height="48" rx="6" ry="6" class="btn-base" data-name="D-Pad Yuxarı" />
+            <rect id="btn-dpad-down" x="-12" y="0" width="24" height="48" rx="6" ry="6" class="btn-base" data-name="D-Pad Aşağı" />
+            <rect id="btn-dpad-left" x="-48" y="-12" width="96" height="24" rx="6" ry="6" class="btn-base" data-name="D-Pad Sola" />
+            <rect id="btn-dpad-right" x="0" y="-12" width="48" height="24" rx="6" ry="6" class="btn-base" data-name="D-Pad Sağa" />
+            <text x="0" y="-24" class="btn-label" style="font-size:10px;">▲</text>
+            <text x="0" y="12" class="btn-label" style="font-size:10px;">▼</text>
+            <text x="-24" y="-6" class="btn-label" style="font-size:10px;">◀</text>
+            <text x="24" y="-6" class="btn-label" style="font-size:10px;">▶</text>
+            <text id="msg-dpad-up" x="0" y="-36" class="pressed-msg" style="font-size:11px;">yuxarı</text>
+            <text id="msg-dpad-down" x="0" y="24" class="pressed-msg" style="font-size:11px;">aşağı</text>
+            <text id="msg-dpad-left" x="-36" y="-6" class="pressed-msg" style="font-size:11px;">sola</text>
+            <text id="msg-dpad-right" x="36" y="-6" class="pressed-msg" style="font-size:11px;">saga</text>
+          </g>
+
+          <!-- Action Buttons -->
+          <g id="action-group" transform="translate(470, 260)">
+            <circle id="btn-triangle" cx="0" cy="-40" r="18" class="btn-base" data-name="△ Triangle" />
+            <text id="msg-triangle" x="0" y="-56" class="pressed-msg">△ basıldı</text>
+            <text x="0" y="-42" class="btn-label">△</text>
+
+            <circle id="btn-circle" cx="40" cy="0" r="18" class="btn-base" data-name="○ Circle" />
+            <text id="msg-circle" x="56" y="7" class="pressed-msg">○ basıldı</text>
+            <text x="40" y="3" class="btn-label">○</text>
+
+            <circle id="btn-cross" cx="0" cy="40" r="18" class="btn-base" data-name="× Cross" />
+            <text id="msg-cross" x="0" y="56" class="pressed-msg">× basıldı</text>
+            <text x="0" y="42" class="btn-label">×</text>
+
+            <circle id="btn-square" cx="-40" cy="0" r="18" class="btn-base" data-name="□ Square" />
+            <text id="msg-square" x="-56" y="7" class="pressed-msg">□ basıldı</text>
+            <text x="-40" y="3" class="btn-label">□</text>
+          </g>
+
+          <!-- Shoulder Buttons L1/R1 -->
+          <rect id="btn-l1" x="90" y="85" width="70" height="22" rx="8" ry="8" class="btn-base" data-name="L1" />
+          <text id="msg-l1" x="125" y="100" class="pressed-msg" style="font-size:11px;">L1 basıldı</text>
+          <text x="125" y="96" class="btn-label">L1</text>
+
+          <rect id="btn-r1" x="480" y="85" width="70" height="22" rx="8" ry="8" class="btn-base" data-name="R1" />
+          <text id="msg-r1" x="515" y="100" class="pressed-msg" style="font-size:11px;">R1 basıldı</text>
+          <text x="515" y="96" class="btn-label">R1</text>
+
+          <!-- Triggers L2/R2 -->
+          <path id="btn-l2" d="M 60 150 Q 60 130 90 130 L 110 150 Z" class="trigger-base" data-name="L2" />
+          <text id="msg-l2" x="85" y="165" class="pressed-msg" style="font-size:11px;">L2 basıldı</text>
+          <text x="85" y="140" class="btn-label" style="font-size:11px;">L2</text>
+
+          <path id="btn-r2" d="M 550 150 Q 550 130 520 130 L 500 150 Z" class="trigger-base" data-name="R2" />
+          <text id="msg-r2" x="555" y="165" class="pressed-msg" style="font-size:11px;">R2 basıldı</text>
+          <text x="555" y="140" class="btn-label" style="font-size:11px;">R2</text>
+
+          <!-- Analog Sticks -->
+          <g id="stick-left-group" transform="translate(200, 330)">
+            <circle class="axis-base" cx="0" cy="0" r="42" />
+            <circle class="axis-center" cx="0" cy="0" r="28" />
+            <circle id="stick-left-indicator" class="axis-indicator" cx="0" cy="0" r="14" />
+            <text id="msg-stick-left" x="0" y="-55" class="pressed-msg" style="font-size:12px;">sol analog sürülür</text>
+            <text class="axis-text" x="0" y="60">L3</text>
+            <text id="axis-left-text" x="0" y="40" class="axis-text">X:0 Y:0</text>
+          </g>
+
+          <g id="stick-right-group" transform="translate(440, 330)">
+            <circle class="axis-base" cx="0" cy="0" r="42" />
+            <circle class="axis-center" cx="0" cy="0" r="28" />
+            <circle id="stick-right-indicator" class="axis-indicator" cx="0" cy="0" r="14" />
+            <text id="msg-stick-right" x="0" y="-55" class="pressed-msg" style="font-size:12px;">sağ analog sürülür</text>
+            <text class="axis-text" x="0" y="60">R3</text>
+            <text id="axis-right-text" x="0" y="40" class="axis-text">X:0 Y:0</text>
+          </g>
+
+        </svg>
+      </div>
+
+      <div class="analog-hints">
+        <div class="hint-item"><strong>Sol Analog:</strong> <span id="dir-left">—</span></div>
+        <div class="hint-item"><strong>Sağ Analog:</strong> <span id="dir-right">—</span></div>
+      </div>
+
+      <!-- Real-time pressed buttons list -->
+      <div class="pressed-list-panel" id="pressed-list-panel" style="margin-top:16px; padding:12px; background:#0f172a; border:1px solid var(--card-border); border-radius:8px; display:none;">
+        <strong>Basılı düymələr:</strong> <span id="pressed-list-text"></span>
+      </div>
+
+      <!-- Raw diagnostika panel (brauzer indexlərini göstərir) -->
+      <div id="raw-panel" style="margin-top:12px; padding:12px; background:#0f172a; border:1px solid var(--card-border); border-radius:8px; display:none; font-size:0.85rem;">
+        <strong style="color:var(--accent);">🔧 Raw Data (diagnostika):</strong><br>
+        <span style="color:var(--muted);">Düymələr: </span><span id="raw-btn-text" style="color:var(--text);">—</span><br>
+        <span style="color:var(--muted);">Axislər: </span><span id="raw-axis-text" style="color:var(--text);">—</span>
+      </div>
+
+    </section>
+
+    <!-- 3. Avtomatik Test -->
+    <section class="panel" id="test-panel" style="display:none;">
+      <h2>3. Avtomatik Test (sırasıyla)</h2>
+      <p>Aşağıdakı düymələri göstərilən sırayla basın. Sistem hər birini yoxlayacaq.</p>
+      <div class="test-step">
+        <span class="step-current" id="step-current">—</span>
+        <button class="btn btn-outline" id="btn-skip-test">Bu elementi keç / sonra bax</button>
+      </div>
+      <div class="test-progress" style="margin-top:10px;">
+        <div class="test-bar" id="test-bar"></div>
+      </div>
+      <p id="test-result" class="test-result" style="display:none;"></p>
+    </section>
+
+    <!-- 4. Vibration Test -->
+    <section class="panel" id="vibration-panel" style="display:none;">
+      <h2>4. Vibration (Tətkici) Testi</h2>
+      <p>Pultun vibrationunu yoxlayın:</p>
+      <div class="vib-controls">
+        <button class="btn btn-primary" id="btn-vib-short">Qısa vibration (200ms)</button>
+        <button class="btn btn-outline" id="btn-vib-long">Uzun vibration (800ms)</button>
+        <button class="btn btn-outline" id="btn-vib-stop">Dayandır</button>
+      </div>
+      <p id="vib-status" style="margin-top:10px; font-size:0.9rem; color:var(--muted);"></p>
+    </section>
+
+    <!-- 5. Battery (manuel) -->
+    <section class="panel" id="battery-panel" style="display:none;">
+      <h2>5. Baqrımalı Səviyyəsi (Klub üçün qeyd)</h2>
+      <p>Brauzer DS4 battery səviyyətini oxumayır. Klub dəftəri üçün müvacib səviyyəni seçin:</p>
+      <div class="battery-select">
+        <button class="btn btn-outline bat-sel" data-val="100">100%</button>
+        <button class="btn btn-outline bat-sel" data-val="75">75%</button>
+        <button class="btn btn-outline bat-sel" data-val="50">50%</button>
+        <button class="btn btn-outline bat-sel" data-val="25">25%</button>
+        <button class="btn btn-outline bat-sel" data-val="10">10% (kəsilir)</button>
+        <button class="btn btn-outline bat-sel" data-val="0">0% / bt不明</button>
+      </div>
+      <div id="battery-manual-result" style="margin-top:10px; font-size:0.9rem;"></div>
+    </section>
+
+    <!-- 6. Nəticələr -->
+    <section class="panel" id="results-panel" style="display:none;">
+      <h2>6. Test Nəticələri</h2>
+      <div class="results-tabs">
+        <button class="tab active" onclick="app.showTab(event, 'working')">✅ İşləyənlər</button>
+        <button class="tab" onclick="app.showTab(event, 'problems')">❌ Problemlər</button>
+        <button class="tab" onclick="app.showTab(event, 'all')">📋 Bütün Elementlər</button>
+      </div>
+
+      <div id="tab-working" class="tab-content">
+        <table class="res-table">
+          <thead><tr><th>Element</th><th>Status</th><th>Qeyd</th></tr></thead>
+          <tbody id="tbl-working"></tbody>
+        </table>
+      </div>
+
+      <div id="tab-problems" class="tab-content" style="display:none;">
+        <table class="res-table">
+          <thead><tr><th>Element</th><th>Problem Növü</th><th>Təsvir</th></tr></thead>
+          <tbody id="tbl-problems"></tbody>
+        </table>
+        <div class="empty-state" id="empty-problems" style="text-align:center; padding:20px; color:#22c55e;">
+          ✅ Heç bir problem tapılmadı! Pult tam dövründə işləyir.
+        </div>
+      </div>
+
+      <div id="tab-all" class="tab-content" style="display:none;">
+        <table class="res-table">
+          <thead><tr><th>Element</th><th>Status</th><th>Son Dəyişən Qiymət</th></tr></thead>
+          <tbody id="tbl-all"></tbody>
+        </table>
+      </div>
+
+      <div class="result-actions" style="margin-top:20px;">
+        <button class="btn btn-outline" onclick="location.reload()">Yenidən Yoxla</button>
+        <button class="btn btn-primary" onclick="app.exportResults()">Nəticəni Yadda Saxla (TXT)</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="js/script.js"></script>
+</body>
+</html>
