@@ -7,7 +7,7 @@ PlayStation klubu üçün DualShock 4 pultlarını USB / Bluetooth ilə PC-yə q
 | Fayl | Təsvir |
 |------|--------|
 | `main.py` | Python masaüstü proqramı (Tkinter + Pygame) |
-| `requirements.txt` | Lazım olan kitabxana (`pygame`) |
+| `requirements.txt` | Lazım olan kitabxana (`pygame-ce`) |
 | `index.html` | Veb versiyası |
 | `css/style.css` | Veb stillər |
 | `js/script.js` | Veb JavaScript (Gamepad API) |
@@ -16,7 +16,8 @@ PlayStation klubu üçün DualShock 4 pultlarını USB / Bluetooth ilə PC-yə q
 
 ### Quraşdırma
 ```powershell
-pip install pygame
+pip uninstall -y pygame   # köhnə paket qurulubsa (pygame-ce ilə toqquşur)
+pip install -r requirements.txt
 ```
 
 ### İşlətmə

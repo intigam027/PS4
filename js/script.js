@@ -148,10 +148,10 @@
     { id: 'r3', name: 'R3 (Sağ Analog Bas)', btn: 11 },
     { id: 'share', name: 'Share', btn: 8 },
     { id: 'options', name: 'Options', btn: 9 },
-    { id: 'dpadUp', name: 'D-Pad Yuxarı', btn: 14 },
-    { id: 'dpadDown', name: 'D-Pad Aşağı', btn: 15 },
-    { id: 'dpadLeft', name: 'D-Pad Sola', btn: 16 },
-    { id: 'dpadRight', name: 'D-Pad Sağa', btn: 17 },
+    { id: 'dpadUp', name: 'D-Pad Yuxarı', btn: 12 },
+    { id: 'dpadDown', name: 'D-Pad Aşağı', btn: 13 },
+    { id: 'dpadLeft', name: 'D-Pad Sola', btn: 14 },
+    { id: 'dpadRight', name: 'D-Pad Sağa', btn: 15 },
   ];
 
   // Nəticələr
@@ -231,7 +231,7 @@
   }
 
   // ---------------------------------------------------------
-  // BÜTÜN DÜYMƏLERİ OXU (0-17, D-pad 14-17 daxil)
+  // BÜTÜN DÜYMƏLERİ OXU (W3C standart sxemi: D-pad 12-15, PS 16, Touchpad 17)
   // ---------------------------------------------------------
   function processButtons(buttons) {
     const btnMap = {
@@ -239,8 +239,9 @@
       4: 'l1', 5: 'r1',
       6: 'l2', 7: 'r2',
       8: 'share', 9: 'options',
-      10: 'l3', 11: 'r3', 12: 'ps', 13: 'touchpad',
-      14: 'dpadUp', 15: 'dpadDown', 16: 'dpadLeft', 17: 'dpadRight',
+      10: 'l3', 11: 'r3',
+      12: 'dpadUp', 13: 'dpadDown', 14: 'dpadLeft', 15: 'dpadRight',
+      16: 'ps', 17: 'touchpad',
     };
 
     for (let i = 0; i < buttons.length; i++) {
@@ -258,7 +259,7 @@
 
   // ---------------------------------------------------------
   // AXİSLƏRİ OXU: L2/R2 axis fallback + analoglar
-  // D-pad burada YOX — yalnız düymələrdən (14-17) idarə olunur.
+  // D-pad burada YOX — yalnız düymələrdən (12-15) idarə olunur.
   // Bu say yönlərin qarışmasının qarşısı alınır.
   // ---------------------------------------------------------
   function processAxes(buttons, axes) {
@@ -317,10 +318,10 @@
     }
     if (state.l2) pressed.push(6);
     if (state.r2) pressed.push(7);
-    if (state.dpadUp) pressed.push(14);
-    if (state.dpadDown) pressed.push(15);
-    if (state.dpadLeft) pressed.push(16);
-    if (state.dpadRight) pressed.push(17);
+    if (state.dpadUp) pressed.push(12);
+    if (state.dpadDown) pressed.push(13);
+    if (state.dpadLeft) pressed.push(14);
+    if (state.dpadRight) pressed.push(15);
 
     if (pressed.length > 0) {
       els.pressedListPanel.style.display = 'block';
@@ -435,17 +436,9 @@
     if (testIndex >= TEST_SEQUENCE.length) return;
 
     const step = TEST_SEQUENCE[testIndex];
-    let pressed = false;
-
-    if (step.isTrigger) {
-      pressed = (gp.buttons[step.btn] ? isButtonPressed(gp.buttons[step.btn]) : false)
-        || ((gp.axes[step.btn] || 0) > TRIGGER_THRESHOLD);
-    } else if (step.id.startsWith('dpad')) {
-      // D-pad — yalnız düymə 14-17 (axis fallback yox)
-      pressed = gp.buttons[step.btn] ? isButtonPressed(gp.buttons[step.btn]) : false;
-    } else {
-      pressed = gp.buttons[step.btn] ? isButtonPressed(gp.buttons[step.btn]) : false;
-    }
+    // state artıq processButtons / processAxes tərəfindən hesablanıb
+    // (L2/R2 axis fallback daxil)
+    const pressed = !!state[step.id];
 
     if (pressed) {
       results.working.push({ name: step.name, status: '✅ İşləyir', note: 'basıldı' });

@@ -12,6 +12,12 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import pygame
 import pygame.joystick
+try:
+    # SDL GameController API — DS4 düymələrini platformadan asılı olmayaraq
+    # standart sıraya salır (Windows / Linux / macOS, USB / Bluetooth)
+    from pygame._sdl2 import controller as sdl_controller
+except Exception:
+    sdl_controller = None
 from datetime import datetime
 
 
@@ -26,7 +32,13 @@ class DualShockTester:
         # ---------- Pygame / Joystick ----------
         pygame.init()
         pygame.joystick.init()
+        if sdl_controller is not None:
+            try:
+                sdl_controller.init()
+            except Exception:
+                pass
         self.joystick = None
+        self.controller = None
         self.connected = False
         self.running = True
 
@@ -66,10 +78,10 @@ class DualShockTester:
             {'id': 'r3', 'name': 'R3 (Sağ Analog Bas)', 'btn': 11},
             {'id': 'share', 'name': 'Share', 'btn': 8},
             {'id': 'options', 'name': 'Options', 'btn': 9},
-            {'id': 'dpadUp', 'name': 'D-Pad Yuxarı', 'btn': 14},
-            {'id': 'dpadDown', 'name': 'D-Pad Aşağı', 'btn': 15},
-            {'id': 'dpadLeft', 'name': 'D-Pad Sola', 'btn': 16},
-            {'id': 'dpadRight', 'name': 'D-Pad Sağa', 'btn': 17},
+            {'id': 'dpadUp', 'name': 'D-Pad Yuxarı', 'btn': 12},
+            {'id': 'dpadDown', 'name': 'D-Pad Aşağı', 'btn': 13},
+            {'id': 'dpadLeft', 'name': 'D-Pad Sola', 'btn': 14},
+            {'id': 'dpadRight', 'name': 'D-Pad Sağa', 'btn': 15},
         ]
 
         self.results = {'working': [], 'problems': [], 'all': []}
@@ -79,8 +91,8 @@ class DualShockTester:
             0: 'cross', 1: 'circle', 2: 'square', 3: 'triangle',
             4: 'l1', 5: 'r1', 6: 'l2', 7: 'r2',
             8: 'share', 9: 'options', 10: 'l3', 11: 'r3',
-            12: 'ps', 13: 'touchpad',
-            14: 'dpadUp', 15: 'dpadDown', 16: 'dpadLeft', 17: 'dpadRight',
+            12: 'dpadUp', 13: 'dpadDown', 14: 'dpadLeft', 15: 'dpadRight',
+            16: 'ps', 17: 'touchpad',
         }
         # active_map: {məntiqi düymə: indeks} — redaktor/kalibrasiya ilə dəyişdirilir
         self.active_map = {key: idx for idx, key in self.DEFAULT_BTN_MAP.items()}
@@ -270,7 +282,7 @@ class DualShockTester:
         self.raw_axis_lbl = tk.Label(raw_frame, text="Axis: — | Hat: (0, 0)", bg="#0f172a",
                                      fg="#f1f5f9", font=("Consolas", 10), anchor=tk.W)
         self.raw_axis_lbl.pack(fill=tk.X, padx=10, pady=(2, 6))
-        tk.Label(raw_frame, text="DS4 sxemi: 0=× 1=○ 2=□ 3=△ 4=L1 5=R1 6=L2 7=R2 8=Share 9=Options 10=L3 11=R3 12=PS 13=Touchpad 14-17=D-pad",
+        tk.Label(raw_frame, text="DS4 sxemi: 0=× 1=○ 2=□ 3=△ 4=L1 5=R1 6=L2 7=R2 8=Share 9=Options 10=L3 11=R3 12-15=D-pad 16=PS 17=Touchpad",
                  bg="#0f172a", fg="#64748b", font=("Consolas", 8), anchor=tk.W).pack(fill=tk.X, padx=10, pady=(0, 6))
 
     def draw_controller(self):
@@ -627,15 +639,22 @@ class DualShockTester:
                 self.conn_dot.create_oval(2, 2, 10, 10, fill="#ef4444", outline="")
             return False
 
+        ctrl = None
         try:
-            js = pygame.joystick.Joystick(0)
-            js.init()
+            if sdl_controller is not None and sdl_controller.is_controller(0):
+                ctrl = sdl_controller.Controller(0)
+                js = ctrl.as_joystick()
+            else:
+                js = pygame.joystick.Joystick(0)
+                js.init()
         except Exception:
             return False
 
+        self.controller = ctrl
         self.joystick = js
         self.connected = True
-        self.conn_text.config(text=f"Pult qoşulub (Bluetooth): {js.get_name()}", fg="#22c55e")
+        mode = "standart sxem" if ctrl is not None else "raw rejim"
+        self.conn_text.config(text=f"Pult qoşulub ({mode}): {js.get_name()}", fg="#22c55e")
         self.conn_dot.create_oval(2, 2, 10, 10, fill="#22c55e", outline="")
         if show_message:
             self.notebook.select(1)
@@ -645,12 +664,25 @@ class DualShockTester:
         if not self.running:
             return
 
+        removed = False
+        for ev in pygame.event.get((pygame.JOYDEVICEADDED, pygame.JOYDEVICEREMOVED)):
+            if ev.type == pygame.JOYDEVICEREMOVED:
+                removed = True
         pygame.event.pump()
+
+        if self.joystick is not None and (removed or pygame.joystick.get_count() == 0):
+            self._disconnect()
 
         if self.joystick is None:
             # Avtomatik qoşulma — DS4 Bluetooth qoşulduqda proqram özü algılayır
             self._do_connect(show_message=False)
             self.root.after(200, self.poll_controller)
+            return
+
+        if self.controller is not None:
+            buttons, axes, hat = self._read_controller()
+            self.process_inputs(buttons, axes, hat)
+            self.root.after(30, self.poll_controller)
             return
 
         try:
@@ -671,6 +703,63 @@ class DualShockTester:
 
         self.process_inputs(buttons, axes, hat)
         self.root.after(30, self.poll_controller)
+
+    # SDL GameController düymələri — W3C standart sırası ilə (DEFAULT_BTN_MAP)
+    _SDL_BUTTON_ORDER = [
+        'CONTROLLER_BUTTON_A', 'CONTROLLER_BUTTON_B', 'CONTROLLER_BUTTON_X', 'CONTROLLER_BUTTON_Y',
+        'CONTROLLER_BUTTON_LEFTSHOULDER', 'CONTROLLER_BUTTON_RIGHTSHOULDER',
+        None, None,  # 6/7 = L2/R2 — triqer axislərindən hesablanır
+        'CONTROLLER_BUTTON_BACK', 'CONTROLLER_BUTTON_START',
+        'CONTROLLER_BUTTON_LEFTSTICK', 'CONTROLLER_BUTTON_RIGHTSTICK',
+        'CONTROLLER_BUTTON_DPAD_UP', 'CONTROLLER_BUTTON_DPAD_DOWN',
+        'CONTROLLER_BUTTON_DPAD_LEFT', 'CONTROLLER_BUTTON_DPAD_RIGHT',
+        'CONTROLLER_BUTTON_GUIDE',
+        20,  # SDL_CONTROLLER_BUTTON_TOUCHPAD
+    ]
+
+    def _read_controller(self):
+        """Controller-dən standart sıralı (buttons, axes, hat) qaytarır.
+        axes: 0=LX 1=LY 2=RX 3=RY 4=L2 5=R2, hamısı -1..1 / 0..1 aralığında."""
+        ctrl = self.controller
+
+        def axis(name):
+            try:
+                return max(-1.0, min(1.0, ctrl.get_axis(getattr(pygame, name)) / 32767.0))
+            except Exception:
+                return 0.0
+
+        axes = [axis('CONTROLLER_AXIS_LEFTX'), axis('CONTROLLER_AXIS_LEFTY'),
+                axis('CONTROLLER_AXIS_RIGHTX'), axis('CONTROLLER_AXIS_RIGHTY'),
+                axis('CONTROLLER_AXIS_TRIGGERLEFT'), axis('CONTROLLER_AXIS_TRIGGERRIGHT')]
+
+        buttons = []
+        for i, name in enumerate(self._SDL_BUTTON_ORDER):
+            if i == 6:
+                buttons.append(axes[4] > self.TRIGGER_THRESHOLD)
+            elif i == 7:
+                buttons.append(axes[5] > self.TRIGGER_THRESHOLD)
+            else:
+                code = name if isinstance(name, int) else getattr(pygame, name, None)
+                try:
+                    buttons.append(bool(ctrl.get_button(code)) if code is not None else False)
+                except Exception:
+                    buttons.append(False)
+        return buttons, axes, (0, 0)
+
+    def _disconnect(self):
+        """Pult ayrıldıqda vəziyyəti sıfırlayır; poll_controller yenidən avtomatik qoşulacaq."""
+        try:
+            if self.controller is not None:
+                self.controller.quit()
+        except Exception:
+            pass
+        self.controller = None
+        self.joystick = None
+        self.connected = False
+        self.calibrating = False
+        self.conn_text.config(text="Pult ayrıldı. Yenidən qoşun.", fg="#ef4444")
+        self.conn_dot.create_oval(2, 2, 10, 10, fill="#ef4444", outline="")
+        self.clear_all_visuals()
 
     def process_inputs(self, buttons, axes, hat):
         # --- KALİBRASİYA REJİMİ ---
