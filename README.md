@@ -1,43 +1,35 @@
 # 🎮 DualShock Pult Yoxlama (PS4 klub)
 
-PlayStation klubu üçün DualShock 4 pultlarını USB / Bluetooth ilə PC-yə qoşub yoxlamaq üçün masaüstü və veb proqram.
+PlayStation klubu üçün DualShock 4 pultlarını USB / Bluetooth ilə PC-yə qoşub yoxlamaq üçün masaüstü proqram.
 
 ## Fayllar
 
 | Fayl | Təsvir |
 |------|--------|
-| `main.py` | Python masaüstü proqramı (Tkinter + Pygame) |
+| `main.py` | Python masaüstü proqramı (Tkinter + pygame-ce) |
 | `requirements.txt` | Lazım olan kitabxana (`pygame-ce`) |
-| `index.html` | Veb versiyası |
-| `css/style.css` | Veb stillər |
-| `js/script.js` | Veb JavaScript (Gamepad API) |
 
-## Python masaüstü proqramı
-
-### Quraşdırma
+## Quraşdırma
 ```powershell
 pip uninstall -y pygame   # köhnə paket qurulubsa (pygame-ce ilə toqquşur)
 pip install -r requirements.txt
 ```
 
-### İşlətmə
+## İşlətmə
 ```powershell
 python main.py
 ```
 
-### Xüsusiyyətlər
-- Pult avtomatik qoşulur (Bluetooth / USB)
-- Bütün düymələr, D-pad, L2/R2 triqləri, analog mischələr real vaxtda görünür
-- Basılan düymənin üstündə **"basıldı"** yazısı (ağ rəngdə)
+## Xüsusiyyətlər
+- Müasir, qaranlıq və animasiyalı interfeys (yan menyu, sürüşən səhifə keçidləri, bildirişlər)
+- Pult avtomatik qoşulur (Bluetooth / USB), ayrılanda yenidən tapılır
+- Bütün düymələr, D-pad, analoq L2/R2 triqerləri və analoqlar real vaxtda görünür
+- Basılan düymənin üstündə **"basıldı"** yazısı
 - Raw Data paneli — düymə/axis indeksləri
 - **Düymə Xəritəsi** — fərqli pult sxemləri üçün kalibrasiya və xəritə redaktoru (`mapping.json`)
-- 16 addımlıq avtomatik test və nəticə cədvəli
-- Vibration testi və battery qeydi
+- Geri sayım halqası ilə 16 addımlıq avtomatik test və nəticə cədvəli
+- Vibrasiya testi və batareya qeydi
 - Nəticəni TXT faylı olaraq yadda saxlama
-
-## Veb versiyası
-
-`index.html` faylını Chrome / Edge / Firefox brauzerində açın və "Pulta Bağlan" düyməsinə basın.
 
 ## Qeyd
 
