@@ -4,7 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A DualShock 4 controller tester for a PlayStation club: a single Python desktop app, `main.py` (Tkinter UI + pygame-ce for controller input), with a live button/stick/trigger view, a 16-step guided test, vibration test, manual battery note and results. There used to be a web version; it was removed on purpose — don't re-add it.
+A DualShock 4 controller tester for a PlayStation club, in two separate implementations of the same features (live button/stick/trigger view, 16-step guided test, vibration test, battery note, results):
+
+- `main.py`: Python desktop app (Tkinter UI + pygame-ce for controller input). Most of this file is about it.
+- `android/`: native Android app (Kotlin + Jetpack Compose); see "Android app" below.
+
+There used to be a web version; it was removed on purpose — don't re-add it.
 
 All user-facing text, and most comments, are in **Azerbaijani**. Write new UI strings in Azerbaijani too.
 
@@ -14,6 +19,8 @@ All user-facing text, and most comments, are in **Azerbaijani**. Write new UI st
 pip install -r requirements.txt   # only dependency: pygame-ce (imported as `pygame`; conflicts with classic pygame, which has no Python 3.14 wheels)
 python main.py                    # run the desktop app
 ```
+
+The Android APK is built by GitHub Actions (`.github/workflows/android.yml`, on pushes to `main` touching `android/**` or manually), not locally: the machine has no Android SDK. Download the APK from the run's `ds4-yoxlama-apk` artifact. The workflow runs `gradle assembleDebug` with Gradle 8.11.1 (no wrapper is checked in); versions are AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, compileSdk/targetSdk 35, minSdk 26.
 
 There are no tests, linter or build tooling.
 
@@ -36,3 +43,19 @@ There are no tests, linter or build tooling.
 ## Known limitation
 
 The PS (Home) button may not show up on some systems because the OS captures it. This is expected and is not a bug.
+
+## Android app (`android/`)
+
+A port of `main.py`, not a wrapper around it; changes to the test logic usually belong in both. Package `az.psclub.ds4tester`, three source files:
+
+- `Tester.kt`: all logic and Compose state. `Ds4` holds the config (same `DEADZONE`, `TRIGGER_THRESHOLD`, `TEST_TIMEOUT_MS`), `TEST_SEQUENCE`, `CALIBRATION_KEYS` and `DEFAULT_MAP`. `Tester` mirrors `DualShockTester`: `process()` is the equivalent of `process_inputs` (L2/R2 axis fallback, D-pad from the hat only when no mapped D-pad key is down), and the test, calibration, rumble and export work as in Python.
+- `MainActivity.kt`: intercepts gamepad input in `dispatchKeyEvent`/`dispatchGenericMotionEvent` before the Compose UI sees it, and listens for device add/remove through `InputManager.InputDeviceListener`. The manifest's `configChanges` includes `keyboard|navigation` so connecting a controller does not recreate the activity and lose test state.
+- `App.kt` (theme `C`, tabs, the 7 pages) and `ControllerView.kt` (the controller drawn on a Canvas in a 1000×620 virtual space).
+
+Differences from Python:
+
+- Buttons are mapped by Android `KeyEvent` key codes (`KEYCODE_BUTTON_A`…), not SDL indices. The map is saved in SharedPreferences.
+- Axes: left stick `X/Y`, right stick `Z/RZ`, triggers `LTRIGGER`/`BRAKE` and `RTRIGGER`/`GAS`. The D-pad usually arrives as `HAT_X/HAT_Y`, with **up = -1** (the opposite of SDL).
+- Rumble goes through `InputDevice.vibratorManager` on API 31+ (`vibrator` on older versions). The battery level is read automatically through `InputDevice.batteryState` on API 31+, with manual selection as the fallback.
+- Results are exported as TXT through the Storage Access Framework, or with the share sheet.
+

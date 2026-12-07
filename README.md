@@ -8,6 +8,7 @@ PlayStation klubu üçün DualShock 4 pultlarını USB / Bluetooth ilə PC-yə q
 |------|--------|
 | `main.py` | Python masaüstü proqramı (Tkinter + pygame-ce) |
 | `requirements.txt` | Lazım olan kitabxana (`pygame-ce`) |
+| `android/` | Android tətbiqi (Kotlin + Jetpack Compose) |
 
 ## Quraşdırma
 ```powershell
@@ -19,6 +20,16 @@ pip install -r requirements.txt
 ```powershell
 python main.py
 ```
+
+## Android tətbiqi
+
+Android versiyası `android/` qovluğundadır. APK-nı GitHub Actions avtomatik qurur:
+
+1. `android/` qovluğunda dəyişiklik `main` budağına push olunanda (və ya **Actions → Android APK → Run workflow** ilə əl ilə) qurulma başlayır.
+2. Qurulma bitəndən sonra həmin run-ın səhifəsində **Artifacts → `ds4-yoxlama-apk`** faylını endirin.
+3. ZIP faylını açın, `app-debug.apk` faylını telefona köçürüb quraşdırın (tanınmayan mənbələrdən quraşdırmaya icazə vermək lazımdır).
+
+Pultu telefona Bluetooth ilə (PS + Share düymələrini basıb saxlayın) və ya OTG adapterlə USB kabel vasitəsilə qoşun. Vibrasiya və batareyanın avtomatik oxunması üçün Android 12 və daha yeni versiya tövsiyə olunur.
 
 ## Xüsusiyyətlər
 - Müasir, qaranlıq və animasiyalı interfeys (yan menyu, sürüşən səhifə keçidləri, bildirişlər)
